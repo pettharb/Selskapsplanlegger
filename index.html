@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Selskap">
+<meta name="theme-color" content="#c2185b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png"><title>Selskapsplanlegger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+/* VOICE: warm and practical, a host's clipboard before a family party.
+   IDEA: the guest card on the left, the shopping slip on the right.
+   PICTURE: the handleliste itself, a receipt-like slip with big counts.
+   COLOUR and TYPE: raspberry party colour on white, deep plum ink; Fredoka headings, Nunito Sans text.
+   LAYOUT: two columns above 900px (guests | slip), stacked below. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#1a1219);--panel:light-dark(#fdf0f4,#26192a);--slip:light-dark(#fff,#2e2032);
+  --ink:light-dark(#2b1830,#f5e9f2);--mute:light-dark(#76607a,#bfa8bf);--line:light-dark(#efd5df,#463349);
+  --acc:light-dark(#c2185b,#ff6fa5);--accInk:light-dark(#fff,#1a1219);--sup:light-dark(#0f6e6a,#5fd3c9);
+  --warn:light-dark(#a14a00,#ffb26b);
+  --fh:"Fredoka","Trebuchet MS",system-ui,sans-serif;--fb:"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb);overflow-x:clip}
+h1,h2,h3{font-family:var(--fh);font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+.top{background:var(--acc);color:var(--accInk);padding:calc(env(safe-area-inset-top,0px) + 22px) max(16px,env(safe-area-inset-right,0px)) 22px max(16px,env(safe-area-inset-left,0px))}
+.top .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end}
+.top input{font:600 clamp(26px,4vw,40px)/1.1 var(--fh);color:inherit;background:transparent;border:0;border-bottom:2px dashed color-mix(in srgb,currentColor 40%,transparent);padding:2px 0;flex:1 1 280px}
+.top #ev-date{font:600 17px var(--fb);flex:0 0 auto;padding:6px 0}
+.top input:focus{outline:none;border-bottom-color:currentColor}
+.save{font-size:13px;opacity:.85;flex-basis:100%}
+main{max-width:1240px;margin:auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px));display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}.slipwrap{position:sticky;top:16px;align-self:start}}
+form{background:var(--panel);border-radius:14px;padding:20px;display:grid;gap:14px}
+label,.lab{font-weight:700;font-size:14px}
+input[type=text],textarea{width:100%;font:16px var(--fb);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus-visible,button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg input,.chk input{position:absolute;opacity:0;pointer-events:none}
+.seg label,.chk label{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:15px}
+.seg input:checked+label{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chk input:checked+label{background:var(--sup);color:var(--bg);border-color:var(--sup)}
+.seg input:focus-visible+label,.chk input:focus-visible+label{outline:3px solid var(--sup);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+.btn{font:700 15px var(--fb);min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--acc);color:var(--accInk);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.danger{background:var(--warn);color:var(--bg)}
+.lhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:26px 0 8px;flex-wrap:wrap}
+.lhead input{max-width:220px}
+ul.g{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--line)}
+ul.g li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 4px;border-bottom:1.5px solid var(--line)}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:600 13px var(--fh);background:var(--panel);color:var(--acc)}
+.av.barn{color:var(--sup)}.av.baby{color:var(--mute)}
+.nm{font-weight:700}.tags{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mute)}
+.tag-a{color:var(--warn);font-weight:700}
+li.out .nm{text-decoration:line-through;color:var(--mute)}li.maybe .nm::after{content:" · usikker";font-weight:400;color:var(--mute);font-size:13px}
+.acts{display:flex;gap:6px}.acts button{min-height:40px;min-width:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:600 13px var(--fb);padding:0 10px}
+.empty{padding:28px 8px;color:var(--mute);text-align:center}
+.slip{background:var(--slip);border:1.5px solid var(--line);border-radius:6px;padding:22px 22px 18px;box-shadow:0 14px 30px -18px color-mix(in srgb,var(--acc) 50%,transparent);
+  -webkit-mask:radial-gradient(circle 7px at 50% 100%,transparent 6.5px,#000 7px) 0 0/18px 100% repeat-x;mask:radial-gradient(circle 7px at 50% 100%,transparent 6.5px,#000 7px) 0 0/18px 100% repeat-x;padding-bottom:30px}
+.slip h2{font-size:28px}.slip .sub{color:var(--mute);font-size:14px;margin-top:2px}
+.ppl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 6px;text-align:center}
+.ppl b{display:block;font:600 clamp(30px,5vw,44px)/1 var(--fh);font-variant-numeric:tabular-nums}
+.ppl span{font-size:14px;color:var(--mute)}
+.ppl div{background:var(--panel);border-radius:10px;padding:12px 4px}
+.items{list-style:none;padding:0;margin:14px 0 0}
+.items li{display:flex;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1.5px dotted var(--line)}
+.items .q{font:600 22px var(--fh);min-width:3.2ch;text-align:right;font-variant-numeric:tabular-nums;color:var(--acc);white-space:nowrap}
+.items .t{flex:1}.items .t small{display:block;color:var(--mute);font-size:13px}
+.note{margin-top:14px;font-size:14px}.note h3{font-size:17px;margin-bottom:4px}
+.note ul{margin:0;padding-left:18px}
+.slipacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+details{margin-top:18px;background:var(--panel);border-radius:12px;padding:4px 16px}
+summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px;display:flex;align-items:center}
+.set{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px 12px;align-items:center;padding-bottom:14px;font-size:14px}
+.set input{width:100%;font:16px var(--fb);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right;min-height:40px}
+.set h4{grid-column:1/-1;margin:8px 0 0;font:600 15px var(--fh)}
+.stb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.stb button{min-height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px var(--fb);cursor:pointer}
+.stb button[aria-pressed=true][data-st=ja]{background:var(--sup);border-color:var(--sup);color:var(--bg)}
+.stb button[aria-pressed=true][data-st=kanskje]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.stb button[aria-pressed=true][data-st=nei]{background:var(--warn);border-color:var(--warn);color:var(--bg)}
+li.unk .nm::after{content:" · ikke svart";font-weight:400;color:var(--mute);font-size:13px}
+li.fam button{font:700 13px var(--fb);min-height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.ltools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.xio{display:contents}
+.imp{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 12px}.ltools .btn{min-height:40px;font-size:14px;padding:0 14px}
+li.fam .ftog{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px;font:600 18px var(--fh);color:var(--acc);flex:1}
+li.fam .ftog:focus-visible{outline:3px solid var(--sup);outline-offset:2px;border-radius:6px}
+li.fam .ftog i{font-style:normal;display:inline-block;width:1em;transition:transform .15s}
+li.fam .ftog[aria-expanded=false] i{transform:rotate(-90deg)}
+li.fam .ftog small{font:400 13px var(--fb);color:var(--mute)}
+li.fam .fr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:end}
+.lhead .lt{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+li.fam{display:flex!important;justify-content:space-between;gap:10px;padding:18px 4px 6px!important;font:600 18px var(--fh);color:var(--acc);border-bottom:1.5px solid var(--line)}
+li.fam span{font:400 13px var(--fb);color:var(--mute)}
+.mode{margin-top:14px}.mode label{min-height:36px;font-size:14px}
+.rl{margin-top:16px;font-size:14px}.rl h3{font-size:17px;margin-bottom:6px}
+.rl h4{margin:10px 0 2px;font:600 15px var(--fh);color:var(--acc)}
+.rl ul{margin:0;padding:0;list-style:none}.rl li{padding:3px 0;border-bottom:1px dotted var(--line)}
+.rl li small{color:var(--mute)}
+.offline{background:var(--warn);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px}
+.bar{background:var(--panel);border-bottom:1.5px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.bar .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.bar .slipacts{margin:0;align-items:center}.bar .mode{margin:0}
+.pr-h{display:none}
+.rl .fg{break-inside:avoid}.rl .mbh{margin-top:18px}
+@media print{
+  .bar{display:none!important}
+  .pr-h{display:block;font:600 20pt/1.2 var(--fh);margin-bottom:6mm}
+  .rl{break-before:page;margin-top:0}
+  .rl h3{font-size:16pt;margin-bottom:4mm}
+  .rl .cols{columns:2;column-gap:10mm}
+  .rl .fg{margin-bottom:4mm}
+  .rl h4{margin-top:0}
+  :root{color-scheme:light;--bg:#fff;--panel:#f3f3f3;--slip:#fff;--ink:#000;--mute:#444;--line:#bbb;--acc:#000;--sup:#000;--warn:#000}
+  @page{margin:16mm}
+  body{background:#fff;font-size:12pt}
+  .top,main>section,details,.slipacts,.mode,#offline{display:none!important}
+  main{display:block;padding:0;max-width:none}
+  .slipwrap{position:static}
+  .slip{border:0;box-shadow:none;-webkit-mask:none;mask:none;padding:0}
+  .slip h2{font-size:22pt}.ppl div{border:1px solid #bbb}
+  .items li,.rl li,.rl h4{break-inside:avoid}
+}
+@media(prefers-reduced-motion:no-preference){.items .q{transition:color .3s}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <input id="ev-title" type="text" aria-label="Navn på selskapet" value="Selskap" maxlength="80">
+  <input id="ev-date" type="text" inputmode="numeric" maxlength="10" placeholder="dd.mm.åååå" aria-label="Dato (dd.mm.åååå)" style="width:9em">
+  <div class="save" id="status">Kobler til lagring …</div>
+</div></header>
+<div class="bar"><div class="in">
+  <span class="lab">Rapport</span>
+  <div class="seg mode" role="radiogroup" aria-label="Rapportvisning">
+    <input type="radio" name="mode" id="m-enkel" value="enkel" checked><label for="m-enkel">Enkel</label>
+    <input type="radio" name="mode" id="m-liste" value="liste"><label for="m-liste">Med gjesteliste</label>
+  </div>
+  <div class="chk"><input type="checkbox" id="m-maybe"><label for="m-maybe">Regn med usikre i handlelisten</label></div>
+  <div class="slipacts"><button class="btn" id="copy" type="button">Kopier rapport</button><button class="btn ghost" id="pdf" type="button">Lagre som PDF</button><span class="hint" id="copied" aria-live="polite"></span></div>
+</div></div>
+
+<main>
+<section>
+  <div id="offline" class="offline" hidden>Nettleseren tillater ikke lagring her, så gjestene forsvinner når siden lukkes. Prøv en annen nettleser, eller åpne Selskapsplanleggeren via lenken på claude.ai.</div>
+  <form id="f" autocomplete="off">
+    <h2 id="f-h" style="font-size:24px">Legg til gjest</h2>
+    <div class="two">
+      <div><label for="g-name">Navn</label><input id="g-name" type="text" required maxlength="60" placeholder="F.eks. Tante Berit"></div>
+      <div><label for="g-fam">Familie / bosted</label><input id="g-fam" type="text" maxlength="60" list="fams" placeholder="F.eks. Mor og far, Bergen"><datalist id="fams"></datalist></div>
+    </div>
+    <div><span class="lab">Alder</span>
+      <div class="seg" role="radiogroup">
+        <input type="radio" name="type" id="t-voksen" value="voksen" checked><label for="t-voksen">Voksen</label>
+        <input type="radio" name="type" id="t-barn" value="barn"><label for="t-barn">Barn</label>
+        <input type="radio" name="type" id="t-baby" value="baby"><label for="t-baby">Baby</label>
+      </div></div>
+    <div><span class="lab">Kommer?</span>
+      <div class="seg" role="radiogroup">
+        <input type="radio" name="st" id="s-ja" value="ja" checked><label for="s-ja">Kommer</label>
+        <input type="radio" name="st" id="s-kanskje" value="kanskje"><label for="s-kanskje">Usikker</label>
+        <input type="radio" name="st" id="s-nei" value="nei"><label for="s-nei">Kommer ikke</label>
+        <input type="radio" name="st" id="s-ukjent" value="ukjent"><label for="s-ukjent">Ikke svart</label>
+      </div></div>
+    <div class="row chk">
+      <input type="checkbox" id="g-coffee"><label for="g-coffee">Drikker kaffe</label>
+      <input type="checkbox" id="g-diab"><label for="g-diab">Diabetiker</label>
+      <input type="checkbox" id="g-sf"><label for="g-sf">Vil ha sukkerfri brus</label>
+      <input type="checkbox" id="g-big"><label for="g-big">Spiser mye</label>
+    </div>
+    <div><span class="lab">Matallergier</span>
+      <div class="row chk" id="allergy-chips"></div></div>
+    <div><label for="g-other">Annen allergi eller hensyn <span class="hint">(kommer med i rapporten)</span></label>
+      <input id="g-other" type="text" maxlength="80" placeholder="F.eks. sesam, vegetar"></div>
+    <p class="hint" style="margin:0">«Spiser mye» brukes bare i beregningen og vises aldri i rapporten.</p>
+    <div class="row"><button class="btn" id="f-save" type="submit">Legg til</button><button class="btn ghost" id="f-cancel" type="button" hidden>Avbryt</button></div>
+  </form>
+
+  <div class="lhead"><h2 style="font-size:24px">Navneliste <span class="hint" id="cnt"></span></h2>
+    <div class="lt"><input id="q" type="text" placeholder="Søk navn eller bosted" aria-label="Søk i navnelisten"><button class="btn ghost" id="newev" type="button">Nytt selskap</button></div></div>
+  <p class="hint" style="margin:0 0 8px">Alle navn huskes til neste gang. Kryss av hvem som kommer. De som kommer eller er usikre, havner på gjestelisten i rapporten. «Nytt selskap» nullstiller bare svarene.</p>
+  <div class="ltools"><button class="btn ghost" id="tog-all" type="button">Lukk alle familier</button><button class="btn ghost" id="tog-list" type="button" aria-expanded="true" aria-controls="list">Skjul navnelisten</button>
+    <span class="xio" id="xio"><button class="btn ghost" id="exp" type="button">Eksporter navneliste</button><button class="btn ghost" id="imp" type="button">Importer navneliste</button><input type="file" id="imp-file" accept=".json,application/json" hidden></span></div>
+  <div class="imp" id="imp-panel" hidden><p id="imp-msg" style="margin:0 0 10px"></p><div class="row" id="imp-acts"><button class="btn" id="imp-merge" type="button">Legg til og oppdater</button><button class="btn danger" id="imp-replace" type="button">Erstatt hele listen</button><button class="btn ghost" id="imp-cancel" type="button">Avbryt</button></div></div>
+  <ul class="g" id="list"></ul>
+</section>
+
+<aside class="slipwrap">
+  <div class="slip" id="slip">
+    <div class="pr-h" id="pr-h"></div>
+    <h2>Handleliste</h2>
+    <div class="sub" id="slip-sub"></div>
+    <div class="ppl">
+      <div><b id="n-a">0</b><span>voksne</span></div>
+      <div><b id="n-c">0</b><span>barn</span></div>
+      <div><b id="n-b">0</b><span>babyer</span></div>
+    </div>
+    <ul class="items" id="items"></ul>
+    <div class="note" id="notes"></div>
+    <div class="rl" id="rlist" hidden></div>
+  </div>
+  <details id="calc"><summary>Beregningsgrunnlag</summary><div class="set" id="set"></div></details>
+</aside>
+</main>
+
+<script>
+{
+const ALLERGIES=["Gluten","Melk/laktose","Egg","Nøtter","Peanøtter","Fisk","Skalldyr","Soya"];
+const PARAMS=[
+ ["Kake",null],["kA","Kakestykker per voksen",1.5],["kC","Kakestykker per barn",1],["kBig","Ekstra stykker for storspiser",1],["perCake","Stykker per kake",12],
+ ["Pølser",null],["pBase","Pølser per porsjon (standard)",2],["pChildAdj","Justering for barn (+/−)",-0.5],["pBig","Justering for storspiser (+/−)",1],["lompePct","Andel i lompe (%)",50],["packP","Pølser per pakke",10],["packB","Pølsebrød per pakke",10],["packL","Lomper per pakke",10],
+ ["Drikke",null],["bA","Brus per voksen (liter)",0.4],["bC","Brus per barn (liter)",0.4],["bBig","Ekstra brus for storspiser (liter)",0.25],["bottle","Liter per flaske",1.5],["cups","Kaffekopper per kaffedrikker",2]
+];
+const DEF=Object.fromEntries(PARAMS.filter(p=>p[1]).map(p=>[p[0],p[2]]));
+let guests=[],S={...DEF},ev={title:"Selskap",date:""},db=null,editing=null,query="",delArm=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=(v,d)=>{const n=Number(v);return Number.isFinite(n)&&n>=0?n:d};
+const isAdj=k=>/Adj|Big/.test(k);
+const numK=(k,v)=>{const n=Number(v);return Number.isFinite(n)&&(isAdj(k)||n>=0)&&String(v).trim()!==""?n:DEF[k]};
+const fmt=n=>(Math.round(n*10)/10).toLocaleString("no-NO");
+
+$("allergy-chips").innerHTML=ALLERGIES.map((a,i)=>`<input type="checkbox" id="al-${i}" value="${esc(a)}"><label for="al-${i}">${esc(a)}</label>`).join("");
+$("set").innerHTML=PARAMS.map(p=>p[1]?`<label for="p-${p[0]}">${esc(p[1])}</label><input id="p-${p[0]}" type="number" step="0.5" ${isAdj(p[0])?"":'min="0"'} inputmode="decimal">`:`<h4>${esc(p[0])}</h4>`).join("");
+const fillSettings=()=>{for(const k in DEF){const el=$("p-"+k);if(document.activeElement!==el)el.value=S[k]}};
+const fillEvent=()=>{if(document.activeElement!==$("ev-title"))$("ev-title").value=ev.title||"Selskap";if(document.activeElement!==$("ev-date"))$("ev-date").value=toNo(ev.date)};
+const pad=n=>String(n).padStart(2,"0");
+function toNo(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||"");return m?`${m[3]}.${m[2]}.${m[1]}`:""}
+function fromNo(s){
+  const m=/^\s*(\d{1,2})[.\/\- ](\d{1,2})[.\/\- ](\d{2}|\d{4})\s*$/.exec(s||"");if(!m)return null;
+  const d=+m[1],mo=+m[2],y=m[3].length===2?2000+ +m[3]:+m[3];const t=new Date(y,mo-1,d);
+  return t.getFullYear()===y&&t.getMonth()===mo-1&&t.getDate()===d?`${y}-${pad(mo)}-${pad(d)}`:null;
+}
+const dayName=iso=>iso?new Date(iso+"T12:00").toLocaleDateString("no-NO",{weekday:"long"}):"";
+const noDate=iso=>iso?`${dayName(iso)} ${toNo(iso)}`:"";
+
+function calc(){
+  const come=guests.filter(isCome);
+  const A=come.filter(g=>g.type==="voksen"),C=come.filter(g=>g.type==="barn"),B=come.filter(g=>g.type==="baby");
+  const eaters=[...A,...C],big=eaters.filter(g=>g.bigEater).length;
+  const slices=A.length*S.kA+C.length*S.kC+big*S.kBig;
+  const cakes=slices>0?Math.ceil(slices/Math.max(S.perCake,1)):0;
+  const hot=Math.ceil(eaters.reduce((s,g)=>s+Math.max(0,S.pBase+(g.type==="barn"?S.pChildAdj:0)+(g.bigEater?S.pBig:0)),0));
+  const lompe=Math.round(hot*Math.min(S.lompePct,100)/100),bread=hot-lompe;
+  const brusOf=g=>(g.type==="voksen"?S.bA:S.bC)+(g.bigEater?S.bBig:0);
+  const diab=eaters.filter(g=>g.diabetic),sf=eaters.filter(g=>g.diabetic||g.sugarFree);
+  const Ltot=eaters.reduce((s,g)=>s+brusOf(g),0),Lfree=sf.reduce((s,g)=>s+brusOf(g),0);
+  const bt=Math.max(S.bottle,.1),flFree=Lfree>0?Math.ceil(Lfree/bt):0,flReg=Ltot-Lfree>0?Math.ceil((Ltot-Lfree)/bt):0;
+  const coffee=come.filter(g=>g.coffee&&g.type!=="baby").length;
+  const al={};for(const g of come){for(const a of [...(g.allergies||[]),...String(g.other||"").split(",").map(s=>s.trim()).filter(Boolean)]){(al[a]=al[a]||[]).push(g.name)}}
+  return {A:A.length,C:C.length,B:B.length,slices,cakes,hot,lompe,bread,Ltot,Lfree,flFree,flReg,coffee,cups:coffee*S.cups,diab,sfN:sf.length,al,
+    maybe:guests.filter(g=>g.status==="kanskje").length,unk:guests.filter(g=>g.status==="ukjent").length,packP:hot?Math.ceil(hot/Math.max(S.packP,1)):0,packB:bread?Math.ceil(bread/Math.max(S.packB,1)):0,packL:lompe?Math.ceil(lompe/Math.max(S.packL,1)):0};
+}
+
+function renderSlip(){
+  const r=calc();
+  $("pr-h").textContent=headLine();$("n-a").textContent=r.A;$("n-c").textContent=r.C;$("n-b").textContent=r.B;
+  const d=noDate(ev.date);
+  const left=[r.maybe&&!incl()?`${r.maybe} usikre`:"",r.unk?`${r.unk} som ikke har svart`:""].filter(Boolean).join(" og ");
+  $("slip-sub").textContent=[r.maybe&&incl()?`${r.maybe} usikre er regnet med.`:"",left?`${left[0].toUpperCase()+left.slice(1)} er ikke regnet med.`:""].filter(Boolean).join(" ");
+  const it=[
+    [r.coffee,"skal ha kaffe",`ca. ${r.cups} kopper, ${fmt(r.cups*.15)} liter`],
+    [r.cakes,r.cakes===1?"kake":"kaker",`${fmt(r.slices)} stykker à ${S.perCake} per kake`],
+    [r.hot,"pølser",`${r.packP} pk à ${S.packP} · ${fmt(S.pBase)} per voksen, ${fmt(Math.max(0,S.pBase+S.pChildAdj))} per barn`],
+    [r.bread,"pølsebrød",`${r.packB} pk à ${S.packB}`],
+    [r.lompe,"lomper",`${r.packL} pk à ${S.packL}`],
+    [r.flReg,`${r.flReg===1?"flaske":"flasker"} brus à ${fmt(S.bottle)} l`,`Behov ${fmt(r.Ltot-r.Lfree)} liter vanlig brus`],
+  ];
+  if(r.flFree)it.push([r.flFree,`${r.flFree===1?"flaske":"flasker"} sukkerfri brus à ${fmt(S.bottle)} l`,`Behov ${fmt(r.Lfree)} liter, til ${r.sfN} ${r.sfN===1?"person":"personer"} (diabetikere og de som vil ha sukkerfri)`]);
+  $("items").innerHTML=it.map(([q,t,s])=>`<li><span class="q">${q}</span><span class="t">${esc(t)}<small>${esc(s)}</small></span></li>`).join("");
+  let n="";
+  if(r.diab.length)n+=`<h3>Diabetikere (${r.diab.length})</h3><p style="margin:0 0 10px">${esc(r.diab.map(g=>g.name).join(", "))}. Ha sukkerfri drikke og gjerne et alternativ til kake.</p>`;
+  const ak=Object.keys(r.al).sort((a,b)=>a.localeCompare(b,"no"));
+  if(ak.length)n+=`<h3>Matallergier og hensyn</h3><ul>${ak.map(a=>`<li><b>${esc(a)}</b>: ${esc(r.al[a].join(", "))}</li>`).join("")}</ul>`;
+  const mb=maybes();
+  if(mb.length&&mode()!=="liste")n+=`<h3>Usikre (${mb.length})${incl()?" – regnet med":" – ikke regnet med"}</h3><p style="margin:0 0 10px">${esc(mb.map(g=>g.name+" ("+famOf(g)+")").join(", "))}</p>`;
+  $("notes").innerHTML=n;
+  const withList=mode()==="liste";$("rlist").hidden=!withList;
+  if(withList){
+    const block=list=>`<div class="cols">${byFamily(list).map(([f,gs])=>`<div class="fg"><h4>${esc(f)} (${gs.length})</h4><ul>${gs.map(g=>`<li>${esc(g.name)} <small>${esc(rDesc(g))}</small></li>`).join("")}</ul></div>`).join("")}</div>`;
+    const yes=guests.filter(g=>(g.status||"ja")==="ja");
+    $("rlist").innerHTML=`<div class="pr-h">${esc(headLine())}</div><h3>Gjesteliste – ${yes.length} kommer</h3>`+(yes.length?block(yes):`<p class="hint">Ingen har sagt ja ennå.</p>`)
+      +(mb.length?`<h3 class="mbh">Usikre – ${mb.length}${incl()?" (regnet med i handlelisten)":" (ikke regnet med i handlelisten)"}</h3>${block(mb)}`:"");
+  }
+  return r;
+}
+function headLine(){
+  const d=noDate(ev.date);
+  return [ev.title||"Selskap",d].filter(Boolean).join(" · ");
+}
+const NOFAM="Uten familie / bosted";
+const famOf=g=>String(g.family||"").trim()||NOFAM;
+const tord={voksen:0,barn:1,baby:2},sord={ja:0,kanskje:1,ukjent:2,nei:3};
+function byFamily(list){
+  const m=new Map();for(const g of list){const f=famOf(g);if(!m.has(f))m.set(f,[]);m.get(f).push(g)}
+  for(const gs of m.values())gs.sort((a,b)=>(tord[a.type]-tord[b.type])||String(a.name).localeCompare(String(b.name),"no"));
+  return [...m.entries()].sort((a,b)=>(a[0]===NOFAM)-(b[0]===NOFAM)||a[0].localeCompare(b[0],"no"));
+}
+const TYPE={voksen:"voksen",barn:"barn",baby:"baby"};
+function rDesc(g){
+  const p=[TYPE[g.type]||""];if(g.coffee)p.push("kaffe");if(g.diabetic)p.push("diabetiker");if(g.sugarFree||g.diabetic)p.push("sukkerfri brus");
+  const al=[...(g.allergies||[]),g.other].filter(Boolean);if(al.length)p.push("allergi: "+al.join(", "));
+  return p.join(", ");
+}
+const mode=()=>document.querySelector("input[name=mode]:checked").value;
+function incl(){return $("m-maybe").checked}
+function isCome(g){const s=g.status||"ja";return s==="ja"||(s==="kanskje"&&incl())}
+function maybes(){return guests.filter(g=>g.status==="kanskje").sort((a,b)=>famOf(a).localeCompare(famOf(b),"no")||String(a.name).localeCompare(String(b.name),"no"))}
+
+function reportText(){
+  const r=calc(),L=[];
+  L.push(headLine());
+  L.push(`Gjester: ${r.A} voksne, ${r.C} barn, ${r.B} babyer`);
+  if(r.maybe&&incl())L.push(`(${r.maybe} usikre er regnet med)`);
+  if((r.maybe&&!incl())||r.unk)L.push(`(Ikke regnet med: ${incl()?0:r.maybe} usikre, ${r.unk} har ikke svart)`);
+  L.push("",`Kaffe: ${r.coffee} personer (ca. ${r.cups} kopper)`,`Kaker: ${r.cakes}`,`Pølser: ${r.hot} (${r.packP} pk)`,`  – i brød: ${r.bread} (${r.packB} pk pølsebrød)`,`  – i lompe: ${r.lompe} (${r.packL} pk lomper)`,`Brus: ${r.flReg} flasker à ${fmt(S.bottle)} l (behov ${fmt(r.Ltot-r.Lfree)} l)`);
+  if(r.flFree)L.push(`Sukkerfri brus: ${r.flFree} flasker à ${fmt(S.bottle)} l (behov ${fmt(r.Lfree)} l, ${r.sfN} pers.)`);
+  if(r.diab.length)L.push("",`Diabetikere: ${r.diab.map(g=>g.name).join(", ")}`);
+  const ak=Object.keys(r.al);if(ak.length){L.push("","Matallergier:");for(const a of ak)L.push(`- ${a}: ${r.al[a].join(", ")}`)}
+  const mb=maybes();
+  if(mode()==="liste"){
+    const out=list=>{for(const [f,gs] of byFamily(list)){L.push("",`${f} (${gs.length})`);for(const g of gs)L.push(`- ${g.name} (${rDesc(g)})`)}};
+    L.push("","GJESTELISTE (kommer)");out(guests.filter(g=>(g.status||"ja")==="ja"));
+    if(mb.length){L.push("",`USIKRE (${mb.length}, ${incl()?"regnet med":"ikke regnet med"})`);out(mb)}
+  }else if(mb.length)L.push("",`Usikre (${mb.length}, ${incl()?"regnet med":"ikke regnet med"}): ${mb.map(g=>g.name+" ("+famOf(g)+")").join(", ")}`);
+  return L.join("\n");
+}
+
+const TL={voksen:"V",barn:"B",baby:"Ba"};
+function renderList(){
+  const q=query.toLowerCase();
+  const gs=guests.filter(g=>!q||String(g.name).toLowerCase().includes(q)||famOf(g).toLowerCase().includes(q));
+  const c=guests.filter(g=>(g.status||"ja")==="ja").length;
+  $("fams").innerHTML=[...new Set(guests.map(g=>String(g.family||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"no")).map(f=>`<option value="${esc(f)}"></option>`).join("");
+  $("cnt").textContent=guests.length?`${c} kommer av ${guests.length}`:"";
+  if(!guests.length){$("list").innerHTML=`<li class="empty" style="display:block">Ingen gjester ennå. Legg til den første i skjemaet over, så fylles handlelista ut av seg selv.</li>`;return}
+  if(!gs.length){$("list").innerHTML=`<li class="empty" style="display:block">Ingen treff på «${esc(query)}».</li>`;return}
+  const row=g=>{
+    const t=[g.type==="voksen"?"Voksen":g.type==="barn"?"Barn":"Baby"];
+    if(g.coffee)t.push("Kaffe");if(g.diabetic)t.push("Diabetiker");if(g.sugarFree)t.push("Sukkerfri brus");
+    const al=[...(g.allergies||[]),g.other].filter(Boolean);
+    const st=g.status||"ja";
+    const cls=st==="nei"?"out":st==="kanskje"?"maybe":st==="ukjent"?"unk":"";
+    const sb=[["ja","Kommer"],["kanskje","Usikker"],["nei","Kommer ikke"]].map(([v,l])=>`<button type="button" data-st="${v}" data-id="${esc(g.id)}" aria-pressed="${st===v}">${l}</button>`).join("");
+    return `<li class="${cls}"><span class="av ${esc(g.type)}">${esc(TL[g.type]||"?")}</span><div><div class="nm">${esc(g.name)}</div><div class="tags">${t.map(x=>`<span>${esc(x)}</span>`).join("")}${al.length?`<span class="tag-a">Allergi: ${esc(al.join(", "))}</span>`:""}</div><div class="stb">${sb}</div></div>
+      <div class="acts"><button type="button" data-ed="${esc(g.id)}" aria-label="Endre ${esc(g.name)}">Endre</button><button type="button" data-del="${esc(g.id)}" ${delArm===g.id?'class="btn danger" style="min-height:40px"':""}>${delArm===g.id?"Slett?":"✕"}</button></div></li>`;
+  };
+  const fams=byFamily(gs);
+  $("tog-all").textContent=fams.every(([f])=>collapsed.has(f))?"Åpne alle familier":"Lukk alle familier";
+  $("list").innerHTML=fams.map(([f,fg])=>{
+    fg.sort((a,b)=>(sord[a.status||"ja"]-sord[b.status||"ja"])||(tord[a.type]-tord[b.type])||String(a.name).localeCompare(String(b.name),"no"));
+    const k=fg.filter(g=>(g.status||"ja")==="ja").length;
+    const open=!!q||!collapsed.has(f);
+    const names=open?"":`<small>${esc(fg.map(g=>g.name).join(", "))}</small>`;
+    return `<li class="fam"><button type="button" class="ftog" data-tog="${esc(f)}" aria-expanded="${open}"><i aria-hidden="true">▾</i><span style="font:inherit;color:inherit">${esc(f)}</span>${names}</button><span class="fr"><span>${k} kommer av ${fg.length}</span>${k<fg.length?`<button type="button" data-famall="${esc(f)}">Alle kommer</button>`:""}</span></li>`+(open?fg.map(row).join(""):"");
+  }).join("");
+}
+let collapsed=new Set(),listHidden=false;
+try{collapsed=new Set(JSON.parse(localStorage.getItem("lukkedefamilier")||"[]"));listHidden=localStorage.getItem("skjultliste")==="1"}catch{}
+const saveUi=()=>{try{localStorage.setItem("lukkedefamilier",JSON.stringify([...collapsed]));localStorage.setItem("skjultliste",listHidden?"1":"0")}catch{}};
+function applyListHidden(){$("list").hidden=listHidden;$("tog-all").hidden=listHidden;$("tog-list").textContent=listHidden?`Vis navnelisten (${guests.length})`:"Skjul navnelisten";$("tog-list").setAttribute("aria-expanded",String(!listHidden))}
+const render=()=>{renderList();renderSlip();applyListHidden()};
+$("tog-all").addEventListener("click",()=>{
+  const all=byFamily(guests).map(([f])=>f);
+  if(all.every(f=>collapsed.has(f)))collapsed.clear();else all.forEach(f=>collapsed.add(f));
+  saveUi();renderList();
+});
+$("tog-list").addEventListener("click",()=>{listHidden=!listHidden;saveUi();applyListHidden()});
+
+function readForm(){
+  return {name:$("g-name").value.trim(),family:$("g-fam").value.trim(),type:document.querySelector("input[name=type]:checked").value,status:document.querySelector("input[name=st]:checked").value,
+    coffee:$("g-coffee").checked,diabetic:$("g-diab").checked,sugarFree:$("g-sf").checked,bigEater:$("g-big").checked,
+    allergies:ALLERGIES.filter((a,i)=>$("al-"+i).checked),other:$("g-other").value.trim()};
+}
+function resetForm(){
+  editing=null;$("f").reset();$("f-h").textContent="Legg til gjest";$("f-save").textContent="Legg til";$("f-cancel").hidden=true;
+}
+function loadForm(g){
+  editing=g.id;$("g-name").value=g.name||"";$("g-fam").value=g.family||"";$("t-"+(g.type||"voksen")).checked=true;$("s-"+(g.status||"ja")).checked=true;
+  $("g-coffee").checked=!!g.coffee;$("g-diab").checked=!!g.diabetic;$("g-sf").checked=!!g.sugarFree;$("g-big").checked=!!g.bigEater;$("g-other").value=g.other||"";
+  ALLERGIES.forEach((a,i)=>$("al-"+i).checked=(g.allergies||[]).includes(a));
+  $("f-h").textContent="Endre "+g.name;$("f-save").textContent="Lagre endring";$("f-cancel").hidden=false;
+  $("f").scrollIntoView({behavior:"smooth",block:"start"});$("g-name").focus({preventScroll:true});
+}
+const setStatus=t=>$("status").textContent=t;
+
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();const d=readForm();if(!d.name)return;
+  const id=editing||(Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  const doc={...d,created:(guests.find(g=>g.id===id)||{}).created||Date.now()};
+  if(db){try{await db.collection("guests").doc(id).set(doc);setStatus("Lagret")}catch(err){setStatus("Kunne ikke lagre: "+(err&&err.message||"ukjent feil"));return}}
+  else{guests=guests.filter(g=>g.id!==id).concat({...doc,id});render();saveLocal()}
+  const keepFam=d.family;resetForm();$("g-fam").value=keepFam;$("g-name").focus();
+});
+document.querySelectorAll("input[name=mode]").forEach(r=>r.addEventListener("change",()=>{renderSlip();try{localStorage.setItem("rapportmodus",mode())}catch{}}));
+try{const m=localStorage.getItem("rapportmodus");if(m==="liste")$("m-liste").checked=true;if(localStorage.getItem("regnusikre")==="1")$("m-maybe").checked=true}catch{}
+$("m-maybe").addEventListener("change",()=>{renderSlip();try{localStorage.setItem("regnusikre",incl()?"1":"0")}catch{}});
+$("f-cancel").addEventListener("click",resetForm);
+$("q").addEventListener("input",e=>{query=e.target.value;renderList()});
+$("list").addEventListener("click",async e=>{
+  const tg=e.target.closest("[data-tog]");
+  if(tg){const f=tg.dataset.tog;collapsed.has(f)?collapsed.delete(f):collapsed.add(f);saveUi();renderList();const b=[...$("list").querySelectorAll("[data-tog]")].find(x=>x.dataset.tog===f);if(b)b.focus();return}
+  const sb=e.target.closest("[data-st]"),fa=e.target.closest("[data-famall]");
+  if(sb){const g=guests.find(x=>x.id===sb.dataset.id);if(!g)return;const ns=(g.status||"ja")===sb.dataset.st?"ukjent":sb.dataset.st;await setSt([g],ns);return}
+  if(fa){await setSt(guests.filter(g=>famOf(g)===fa.dataset.famall&&(g.status||"ja")!=="ja"),"ja");return}
+  const ed=e.target.closest("[data-ed]"),dl=e.target.closest("[data-del]");
+  if(ed){const g=guests.find(x=>x.id===ed.dataset.ed);if(g)loadForm(g)}
+  if(dl){const id=dl.dataset.del;
+    if(delArm!==id){delArm=id;renderList();setTimeout(()=>{if(delArm===id){delArm=null;renderList()}},4000);return}
+    delArm=null;if(editing===id)resetForm();
+    if(db){try{await db.collection("guests").doc(id).delete();setStatus("Slettet")}catch(err){setStatus("Kunne ikke slette")}}
+    else{guests=guests.filter(g=>g.id!==id);render();saveLocal()}}
+});
+async function setSt(list,st){
+  if(!db){for(const g of list)g.status=st;render();saveLocal();return}
+  for(const g of list){try{await db.collection("guests").doc(g.id).update({status:st})}catch(err){setStatus("Kunne ikke lagre svaret for "+g.name);return}}
+  setStatus("Lagret");
+}
+let newArm=false;
+$("newev").addEventListener("click",async()=>{
+  const b=$("newev");
+  if(!newArm){newArm=true;b.textContent=`Nullstill svar for ${guests.length} gjester?`;b.classList.add("danger");setTimeout(()=>{if(newArm){newArm=false;b.textContent="Nytt selskap";b.classList.remove("danger")}},5000);return}
+  newArm=false;b.textContent="Nytt selskap";b.classList.remove("danger");
+  ev={title:"Selskap",date:""};fillEvent();await saveConfig();
+  await setSt(guests.filter(g=>g.status!=="ukjent"),"ukjent");
+  $("ev-title").focus();$("ev-title").select();
+});
+let framed=true;try{framed=window.top!==window.self}catch{}
+if(framed){$("pdf").hidden=true;$("xio").hidden=true}
+
+/* Eksport og import av gjestelisten som fil */
+const TYPES=["voksen","barn","baby"],STATS=["ja","kanskje","nei","ukjent"];
+function cleanGuest(g){
+  const s=v=>typeof v==="string"?v.slice(0,80):"";
+  return {id:String(g.id||(Date.now().toString(36)+Math.random().toString(36).slice(2,8))).replace(/[^\w\-.~:@+]/g,"").slice(0,60)||Math.random().toString(36).slice(2,10),
+    name:s(g.name).trim(),family:s(g.family).trim(),type:TYPES.includes(g.type)?g.type:"voksen",status:STATS.includes(g.status)?g.status:"ukjent",
+    coffee:!!g.coffee,diabetic:!!g.diabetic,sugarFree:!!g.sugarFree,bigEater:!!g.bigEater,
+    allergies:Array.isArray(g.allergies)?g.allergies.filter(a=>typeof a==="string").map(a=>a.slice(0,40)).slice(0,20):[],
+    other:s(g.other),created:Number.isFinite(g.created)?g.created:Date.now()};
+}
+function exportData(){
+  const d=new Date(),name=`selskapsplanlegger-gjester-${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}.json`;
+  const txt=JSON.stringify({app:"selskapsplanlegger",format:1,eksportert:d.toISOString(),ev,S,sv:SV,guests},null,1);
+  const file=new File([txt],name,{type:"application/json"});
+  if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:name}).then(()=>setStatus(`Eksportert ${guests.length} gjester`)).catch(()=>{});return}
+  const url=URL.createObjectURL(file),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);setStatus(`Eksportert ${guests.length} gjester til ${name} (i Nedlastinger)`);
+}
+let pendingImp=null;
+function showImp(msg,ok){$("imp-panel").hidden=false;$("imp-msg").textContent=msg;$("imp-acts").querySelectorAll("#imp-merge,#imp-replace").forEach(b=>b.hidden=!ok);$("imp-panel").scrollIntoView({block:"nearest"})}
+const closeImp=()=>{pendingImp=null;$("imp-panel").hidden=true};
+$("exp").addEventListener("click",exportData);
+$("imp").addEventListener("click",()=>$("imp-file").click());
+$("imp-file").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch{showImp("Filen kunne ikke leses. Velg en fil som er eksportert fra Selskapsplanleggeren.",false);return}
+  if(!d||d.app!=="selskapsplanlegger"||!Array.isArray(d.guests)){showImp("Dette er ikke en eksportfil fra Selskapsplanleggeren.",false);return}
+  const gs=d.guests.filter(g=>g&&typeof g==="object").map(cleanGuest).filter(g=>g.name);
+  const when=typeof d.eksportert==="string"&&!isNaN(new Date(d.eksportert))?new Date(d.eksportert):null;
+  const known=gs.filter(g=>guests.some(x=>x.id===g.id)).length;
+  pendingImp={gs,d};
+  showImp(`Filen har ${gs.length} gjester${when?`, eksportert ${pad(when.getDate())}.${pad(when.getMonth()+1)}.${when.getFullYear()}`:""}. «Legg til og oppdater» oppdaterer ${known} som finnes fra før og legger til ${gs.length-known} ${gs.length-known===1?"ny":"nye"}. «Erstatt hele listen» bytter ut dagens ${guests.length} gjester, selskapsnavn, dato og beregningsgrunnlag med innholdet i filen.`,true);
+});
+$("imp-cancel").addEventListener("click",closeImp);
+$("imp-merge").addEventListener("click",()=>{
+  if(!pendingImp)return;const m=new Map(guests.map(g=>[g.id,g]));for(const g of pendingImp.gs)m.set(g.id,g);
+  guests=[...m.values()];const n=pendingImp.gs.length;closeImp();render();saveLocal();setStatus(`Importert ${n} gjester`);
+});
+$("imp-replace").addEventListener("click",()=>{
+  if(!pendingImp)return;const {gs,d}=pendingImp;guests=gs;
+  if(d.ev&&typeof d.ev==="object")ev={title:typeof d.ev.title==="string"?d.ev.title.slice(0,80):"Selskap",date:typeof d.ev.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d.ev.date)?d.ev.date:""};
+  const st=d.S&&typeof d.S==="object"?d.S:{};S={...DEF};for(const k in DEF)S[k]=k in st?numK(k,st[k]):DEF[k];migrate(d.sv);
+  closeImp();fillEvent();fillSettings();render();saveLocal();setStatus(`Listen er erstattet med ${gs.length} gjester fra filen`);
+});
+$("pdf").addEventListener("click",()=>{const old=document.title;document.title=(ev.title||"Selskap")+(ev.date?" "+toNo(ev.date):"")+" - handleliste";window.print();document.title=old});
+$("copy").addEventListener("click",async()=>{
+  const t=reportText();
+  try{await navigator.clipboard.writeText(t);$("copied").textContent="Kopiert"}
+  catch{const ta=document.createElement("textarea");ta.value=t;ta.rows=12;ta.style.width="100%";ta.style.marginTop="10px";$("slip").append(ta);ta.select();$("copied").textContent="Merk teksten og kopier"}
+});
+
+const LS="selskapsplanlegger-v1",SV=2;
+function migrate(sv){if(sv===SV)return;for(const k of ["bA","bC"])if(S[k]===0.5)S[k]=0.4}
+function saveLocal(){if(db)return;try{localStorage.setItem(LS,JSON.stringify({guests,ev,S,sv:SV}));setStatus("Lagret i denne nettleseren")}catch{setStatus("Kunne ikke lagre i nettleseren")}}
+function loadLocal(){
+  try{const raw=localStorage.getItem(LS);if(raw){const d=JSON.parse(raw)||{};
+    if(Array.isArray(d.guests))guests=d.guests.filter(g=>g&&typeof g==="object"&&g.id).map(g=>({...g,name:String(g.name||"")}));
+    if(d.ev&&typeof d.ev==="object")ev={title:typeof d.ev.title==="string"?d.ev.title:"Selskap",date:typeof d.ev.date==="string"?d.ev.date:""};
+    const st=d.S||{};S={...DEF};for(const k in DEF)S[k]=k in st?numK(k,st[k]):DEF[k];migrate(d.sv);}
+    return true}catch{return false}
+}
+async function saveConfig(){
+  if(db){try{await db.doc("config/main").set({...ev,settings:S,sv:SV});setStatus("Lagret")}catch{setStatus("Kunne ikke lagre innstillingene")}}
+  else saveLocal();
+}
+let cfgT=null;const queueCfg=()=>{clearTimeout(cfgT);cfgT=setTimeout(saveConfig,600)};
+$("ev-title").addEventListener("input",e=>{ev.title=e.target.value;renderSlip();queueCfg()});
+$("ev-date").addEventListener("change",e=>{
+  const v=e.target.value.trim();
+  if(!v){ev.date=""}else{const iso=fromNo(v);if(!iso){setStatus("Skriv datoen som dd.mm.åååå, for eksempel 19.12.2026");return}ev.date=iso;e.target.value=toNo(iso)}
+  renderSlip();queueCfg()});
+$("set").addEventListener("input",e=>{const k=e.target.id.slice(2);if(k in DEF){S[k]=numK(k,e.target.value);renderSlip();queueCfg()}});
+
+fillSettings();fillEvent();render();
+
+(async()=>{
+  const timer=setTimeout(()=>setStatus("Får ikke kontakt med lagringen ennå. Det du ser kan være utdatert."),10000);
+  try{db=window.claude&&await window.claude.use("db")}catch{db=null}
+  if(!db){clearTimeout(timer);const ok=loadLocal();$("offline").hidden=ok;setStatus(ok?"Lagres automatisk i denne nettleseren på denne maskinen":"Ikke lagret");fillEvent();fillSettings();render();return}
+  db.collection("guests").onSnapshot(s=>{
+    if(!s.metadata.fromCache){clearTimeout(timer);setStatus("Lagres automatisk og deles med alle som har lenken")}
+    guests=s.docs.map(d=>({...d.data(),id:d.id}));render();
+  },err=>{clearTimeout(timer);setStatus("Lagringen svarer ikke ("+(err&&err.code||"feil")+")")});
+  db.doc("config/main").onSnapshot(s=>{
+    if(!s.exists)return;const d=s.data()||{};
+    ev={title:typeof d.title==="string"?d.title:"Selskap",date:typeof d.date==="string"?d.date:""};
+    const st=d.settings||{};S={...DEF};for(const k in DEF)S[k]=k in st?numK(k,st[k]):DEF[k];migrate(d.sv);
+    fillEvent();fillSettings();renderSlip();
+  },()=>{});
+})();
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+</body>
+</html>

@@ -10,9 +10,11 @@
 <meta name="theme-color" content="#c2185b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-192.png"><title>Selskapsplanlegger</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Selskapsplanlegger</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <style>
 /* VOICE: warm and practical, a host's clipboard before a family party.
    IDEA: the guest card on the left, the shopping slip on the right.
@@ -32,7 +34,12 @@ h1,h2,h3{font-family:var(--fh);font-weight:600;line-height:1.1;text-wrap:balance
 .top{background:var(--acc);color:var(--accInk);padding:calc(env(safe-area-inset-top,0px) + 22px) max(16px,env(safe-area-inset-right,0px)) 22px max(16px,env(safe-area-inset-left,0px))}
 .top .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end}
 .top input{font:600 clamp(26px,4vw,40px)/1.1 var(--fh);color:inherit;background:transparent;border:0;border-bottom:2px dashed color-mix(in srgb,currentColor 40%,transparent);padding:2px 0;flex:1 1 280px}
-.top #ev-date{font:600 17px var(--fb);flex:0 0 auto;padding:6px 0}
+.top #ev-date{font:600 17px var(--fb);flex:0 0 auto;width:9em}
+.dwrap{display:flex;gap:6px;align-items:center;flex:0 0 auto}
+.cal{position:relative;width:44px;height:44px;flex:none}
+.calb{display:grid;place-items:center;width:100%;height:100%;border-radius:10px;background:var(--bg);color:var(--acc);border:1.5px solid var(--line)}
+.cal #ev-cal{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0;font-size:16px}
+.cal:focus-within .calb{outline:3px solid var(--sup);outline-offset:2px}
 .top input:focus{outline:none;border-bottom-color:currentColor}
 .save{font-size:13px;opacity:.85;flex-basis:100%}
 main{max-width:1240px;margin:auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px));display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
@@ -136,7 +143,7 @@ li.fam span{font:400 13px var(--fb);color:var(--mute)}
 <body>
 <header class="top"><div class="in">
   <input id="ev-title" type="text" aria-label="Navn på selskapet" value="Selskap" maxlength="80">
-  <input id="ev-date" type="text" inputmode="numeric" maxlength="10" placeholder="dd.mm.åååå" aria-label="Dato (dd.mm.åååå)" style="width:9em">
+  <span class="dwrap"><input id="ev-date" type="text" inputmode="numeric" maxlength="10" placeholder="dd.mm.åååå" aria-label="Dato (dd.mm.åååå)" autocomplete="off"><span class="cal"><span class="calb" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><input type="date" id="ev-cal" aria-label="Velg dato i kalender"></span></span>
   <div class="save" id="status">Kobler til lagring …</div>
 </div></header>
 <div class="bar"><div class="in">
@@ -232,7 +239,7 @@ const fmt=n=>(Math.round(n*10)/10).toLocaleString("no-NO");
 $("allergy-chips").innerHTML=ALLERGIES.map((a,i)=>`<input type="checkbox" id="al-${i}" value="${esc(a)}"><label for="al-${i}">${esc(a)}</label>`).join("");
 $("set").innerHTML=PARAMS.map(p=>p[1]?`<label for="p-${p[0]}">${esc(p[1])}</label><input id="p-${p[0]}" type="number" step="0.5" ${isAdj(p[0])?"":'min="0"'} inputmode="decimal">`:`<h4>${esc(p[0])}</h4>`).join("");
 const fillSettings=()=>{for(const k in DEF){const el=$("p-"+k);if(document.activeElement!==el)el.value=S[k]}};
-const fillEvent=()=>{if(document.activeElement!==$("ev-title"))$("ev-title").value=ev.title||"Selskap";if(document.activeElement!==$("ev-date"))$("ev-date").value=toNo(ev.date)};
+const fillEvent=()=>{if(document.activeElement!==$("ev-title"))$("ev-title").value=ev.title||"Selskap";if(document.activeElement!==$("ev-date"))$("ev-date").value=toNo(ev.date);$("ev-cal").value=ev.date||""};
 const pad=n=>String(n).padStart(2,"0");
 function toNo(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||"");return m?`${m[3]}.${m[2]}.${m[1]}`:""}
 function fromNo(s){
@@ -265,17 +272,8 @@ function renderSlip(){
   const r=calc();
   $("pr-h").textContent=headLine();$("n-a").textContent=r.A;$("n-c").textContent=r.C;$("n-b").textContent=r.B;
   const d=noDate(ev.date);
-  const left=[r.maybe&&!incl()?`${r.maybe} usikre`:"",r.unk?`${r.unk} som ikke har svart`:""].filter(Boolean).join(" og ");
-  $("slip-sub").textContent=[r.maybe&&incl()?`${r.maybe} usikre er regnet med.`:"",left?`${left[0].toUpperCase()+left.slice(1)} er ikke regnet med.`:""].filter(Boolean).join(" ");
-  const it=[
-    [r.coffee,"skal ha kaffe",`ca. ${r.cups} kopper, ${fmt(r.cups*.15)} liter`],
-    [r.cakes,r.cakes===1?"kake":"kaker",`${fmt(r.slices)} stykker à ${S.perCake} per kake`],
-    [r.hot,"pølser",`${r.packP} pk à ${S.packP} · ${fmt(S.pBase)} per voksen, ${fmt(Math.max(0,S.pBase+S.pChildAdj))} per barn`],
-    [r.bread,"pølsebrød",`${r.packB} pk à ${S.packB}`],
-    [r.lompe,"lomper",`${r.packL} pk à ${S.packL}`],
-    [r.flReg,`${r.flReg===1?"flaske":"flasker"} brus à ${fmt(S.bottle)} l`,`Behov ${fmt(r.Ltot-r.Lfree)} liter vanlig brus`],
-  ];
-  if(r.flFree)it.push([r.flFree,`${r.flFree===1?"flaske":"flasker"} sukkerfri brus à ${fmt(S.bottle)} l`,`Behov ${fmt(r.Lfree)} liter, til ${r.sfN} ${r.sfN===1?"person":"personer"} (diabetikere og de som vil ha sukkerfri)`]);
+  $("slip-sub").textContent=subNote(r);
+  const it=slipItems(r);
   $("items").innerHTML=it.map(([q,t,s])=>`<li><span class="q">${q}</span><span class="t">${esc(t)}<small>${esc(s)}</small></span></li>`).join("");
   let n="";
   if(r.diab.length)n+=`<h3>Diabetikere (${r.diab.length})</h3><p style="margin:0 0 10px">${esc(r.diab.map(g=>g.name).join(", "))}. Ha sukkerfri drikke og gjerne et alternativ til kake.</p>`;
@@ -292,6 +290,22 @@ function renderSlip(){
       +(mb.length?`<h3 class="mbh">Usikre – ${mb.length}${incl()?" (regnet med i handlelisten)":" (ikke regnet med i handlelisten)"}</h3>${block(mb)}`:"");
   }
   return r;
+}
+function subNote(r){
+  const left=[r.maybe&&!incl()?`${r.maybe} usikre`:"",r.unk?`${r.unk} som ikke har svart`:""].filter(Boolean).join(" og ");
+  return [r.maybe&&incl()?`${r.maybe} usikre er regnet med.`:"",left?`${left[0].toUpperCase()+left.slice(1)} er ikke regnet med.`:""].filter(Boolean).join(" ");
+}
+function slipItems(r){
+  const it=[
+    [r.coffee,"skal ha kaffe",`ca. ${r.cups} kopper, ${fmt(r.cups*.15)} liter`],
+    [r.cakes,r.cakes===1?"kake":"kaker",`${fmt(r.slices)} stykker à ${S.perCake} per kake`],
+    [r.hot,"pølser",`${r.packP} pk à ${S.packP} · ${fmt(S.pBase)} per voksen, ${fmt(Math.max(0,S.pBase+S.pChildAdj))} per barn`],
+    [r.bread,"pølsebrød",`${r.packB} pk à ${S.packB}`],
+    [r.lompe,"lomper",`${r.packL} pk à ${S.packL}`],
+    [r.flReg,`${r.flReg===1?"flaske":"flasker"} brus à ${fmt(S.bottle)} l`,`Behov ${fmt(r.Ltot-r.Lfree)} liter vanlig brus`],
+  ];
+  if(r.flFree)it.push([r.flFree,`${r.flFree===1?"flaske":"flasker"} sukkerfri brus à ${fmt(S.bottle)} l`,`Behov ${fmt(r.Lfree)} liter, til ${r.sfN} ${r.sfN===1?"person":"personer"} (diabetikere og de som vil ha sukkerfri)`]);
+  return it;
 }
 function headLine(){
   const d=noDate(ev.date);
@@ -482,7 +496,74 @@ $("imp-replace").addEventListener("click",()=>{
   const st=d.S&&typeof d.S==="object"?d.S:{};S={...DEF};for(const k in DEF)S[k]=k in st?numK(k,st[k]):DEF[k];migrate(d.sv);
   closeImp();fillEvent();fillSettings();render();saveLocal();setStatus(`Listen er erstattet med ${gs.length} gjester fra filen`);
 });
-$("pdf").addEventListener("click",()=>{const old=document.title;document.title=(ev.title||"Selskap")+(ev.date?" "+toNo(ev.date):"")+" - handleliste";window.print();document.title=old});
+/* PDF lages direkte med jsPDF, så det virker også i app på hjemskjermen (der utskrift ikke virker) */
+function pdfName(){return `${String(ev.title||"Selskap").replace(/[\\/:*?"<>|]+/g,"").trim()||"Selskap"}${ev.date?" "+toNo(ev.date):""} - handleliste.pdf`}
+function makePdf(){
+  const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+  const W=210,H=297,M=18,CW=W-2*M,INK=[35,22,40],MUT=[105,95,108],ACC=[194,24,91],LINE=[214,204,212];
+  let y=M;
+  const font=(s,b,c)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(s);doc.setTextColor(...(c||INK))};
+  const need=h=>{if(y+h>H-M){doc.addPage();y=M}};
+  const para=(t,s,b,c,lh)=>{font(s,b,c);for(const l of doc.splitTextToSize(String(t),CW)){need(lh);doc.text(l,M,y+lh*.78);y+=lh}};
+  const r=calc();
+  para(headLine(),18,true,INK,8.5);y+=2;
+  para("Handleliste",14,true,ACC,7);
+  const sn=subNote(r);if(sn)para(sn,10,false,MUT,4.8);
+  y+=4;
+  const bw=(CW-8)/3;
+  [[r.A,"voksne"],[r.C,"barn"],[r.B,"babyer"]].forEach(([n,l],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...LINE);doc.setFillColor(248,241,245);doc.roundedRect(x,y,bw,20,2,2,"FD");font(20,true);doc.text(String(n),x+bw/2,y+10.5,{align:"center"});font(10,false,MUT);doc.text(l,x+bw/2,y+16.5,{align:"center"})});
+  y+=26;
+  for(const [q,t,s] of slipItems(r)){
+    font(9.5,false);const sl=doc.splitTextToSize(s,CW-20);const h=7.5+sl.length*4.2;need(h+3);
+    font(15,true,ACC);doc.text(String(q),M+15,y+5.5,{align:"right"});
+    font(12,false);doc.text(t,M+19,y+5.5);
+    font(9.5,false,MUT);doc.text(sl,M+19,y+10);
+    y+=h+1;doc.setDrawColor(...LINE);doc.setLineDashPattern([.6,.8],0);doc.line(M,y,W-M,y);doc.setLineDashPattern([],0);y+=2.5;
+  }
+  y+=3;
+  const sect=(h,lines)=>{need(14);para(h,12,true,INK,6);for(const l of lines)para(l,10.5,false,INK,4.8);y+=3};
+  if(r.diab.length)sect(`Diabetikere (${r.diab.length})`,[r.diab.map(g=>g.name).join(", ")+". Ha sukkerfri drikke og gjerne et alternativ til kake."]);
+  const ak=Object.keys(r.al).sort((a,b)=>a.localeCompare(b,"no"));
+  if(ak.length)sect("Matallergier og hensyn",ak.map(a=>`${a}: ${r.al[a].join(", ")}`));
+  const mb=maybes();
+  if(mb.length&&mode()!=="liste")sect(`Usikre (${mb.length}) – ${incl()?"regnet med":"ikke regnet med"}`,[mb.map(g=>g.name+" ("+famOf(g)+")").join(", ")]);
+  if(mode()==="liste"){
+    doc.addPage();y=M;
+    para(headLine(),16,true,INK,7.5);y+=2;
+    const gap=10,colW=(CW-gap)/2;
+    const cols=(title,list)=>{
+      need(14);para(title,13,true,ACC,6.5);y+=1.5;
+      let cy=[y,y];
+      for(const [f,gs] of byFamily(list)){
+        const rows=gs.map(g=>{font(9,false);return {name:g.name,desc:doc.splitTextToSize(rDesc(g),colW)}});
+        const h=7+rows.reduce((s,rw)=>s+5+rw.desc.length*3.8,0)+3;
+        let c=cy[0]<=cy[1]?0:1;
+        if(cy[c]+h>H-M){const o=1-c;if(cy[o]+h<=H-M)c=o;else{doc.addPage();cy=[M,M];c=0}}
+        const x=M+c*(colW+gap);let yy=cy[c];
+        font(11,true);doc.text(doc.splitTextToSize(`${f} (${gs.length})`,colW)[0],x,yy+4.5);yy+=7;
+        for(const rw of rows){font(10.5,false);doc.text(doc.splitTextToSize(rw.name,colW)[0],x,yy+3.8);yy+=5;font(9,false,MUT);doc.text(rw.desc,x,yy+2.8);yy+=rw.desc.length*3.8;}
+        doc.setDrawColor(...LINE);doc.line(x,yy+1,x+colW,yy+1);cy[c]=yy+3;
+      }
+      y=Math.max(cy[0],cy[1])+4;
+    };
+    const yes=guests.filter(g=>(g.status||"ja")==="ja");
+    if(yes.length)cols(`Gjesteliste – ${yes.length} kommer`,yes);else para("Ingen har sagt ja ennå.",11,false,MUT,5);
+    if(mb.length)cols(`Usikre – ${mb.length} (${incl()?"regnet med i handlelisten":"ikke regnet med i handlelisten"})`,mb);
+  }
+  return doc;
+}
+async function savePdf(){
+  if(!window.jspdf){setStatus("PDF trenger internett første gang appen brukes. Koble til nett og prøv igjen.");return}
+  let doc;try{doc=makePdf()}catch(err){setStatus("Kunne ikke lage PDF");return}
+  const name=pdfName();
+  if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.canShare){
+    try{const f=new File([doc.output("blob")],name,{type:"application/pdf"});
+      if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}
+    catch(e){if(e&&e.name==="AbortError")return}
+  }
+  doc.save(name);setStatus(`PDF lagret: ${name}`);
+}
+$("pdf").addEventListener("click",savePdf);
 $("copy").addEventListener("click",async()=>{
   const t=reportText();
   try{await navigator.clipboard.writeText(t);$("copied").textContent="Kopiert"}
@@ -505,10 +586,31 @@ async function saveConfig(){
 }
 let cfgT=null;const queueCfg=()=>{clearTimeout(cfgT);cfgT=setTimeout(saveConfig,600)};
 $("ev-title").addEventListener("input",e=>{ev.title=e.target.value;renderSlip();queueCfg()});
-$("ev-date").addEventListener("change",e=>{
-  const v=e.target.value.trim();
-  if(!v){ev.date=""}else{const iso=fromNo(v);if(!iso){setStatus("Skriv datoen som dd.mm.åååå, for eksempel 19.12.2026");return}ev.date=iso;e.target.value=toNo(iso)}
-  renderSlip();queueCfg()});
+function setDate(iso){ev.date=iso;$("ev-date").value=toNo(iso);$("ev-cal").value=iso;renderSlip();queueCfg()}
+function commitDate(v){
+  v=String(v||"").trim();
+  if(!v){setDate("");return}
+  const iso=fromNo(v);
+  if(!iso){setStatus("Datoen finnes ikke. Skriv den som dd.mm.åååå, for eksempel 19.12.2026");return}
+  setDate(iso);
+}
+// Setter inn punktum automatisk mens du taster sifre (talltastaturet på iPhone har ikke punktum)
+$("ev-date").addEventListener("input",e=>{
+  if(e.inputType&&e.inputType.startsWith("delete"))return;
+  const el=e.target,raw=el.value;
+  if(/[^\d.]/.test(raw)||/^\d\./.test(raw)||/^\d\d\.\d\./.test(raw))return;
+  const dg=raw.replace(/\D/g,"").slice(0,8);
+  let v=dg.slice(0,2);
+  if(dg.length>=2)v+=".";
+  if(dg.length>2)v+=dg.slice(2,4);
+  if(dg.length>=4)v+=".";
+  if(dg.length>4)v+=dg.slice(4);
+  el.value=v;
+  if(dg.length===8)commitDate(v);
+});
+$("ev-date").addEventListener("change",e=>commitDate(e.target.value));
+$("ev-cal").addEventListener("click",e=>{try{e.target.showPicker()}catch{}});
+$("ev-cal").addEventListener("change",e=>{const v=e.target.value;if(!v||/^\d{4}-\d{2}-\d{2}$/.test(v))setDate(v||"")});
 $("set").addEventListener("input",e=>{const k=e.target.id.slice(2);if(k in DEF){S[k]=numK(k,e.target.value);renderSlip();queueCfg()}});
 
 fillSettings();fillEvent();render();
@@ -530,6 +632,6 @@ fillSettings();fillEvent();render();
 })();
 }
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))}</script>
 </body>
 </html>

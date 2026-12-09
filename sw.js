@@ -1,6 +1,6 @@
 // Selskapsplanlegger – service worker: gjør appen tilgjengelig uten nett.
 // Øk VERSION når filene endres, så telefonen henter ny versjon.
-const VERSION = 'selskap-v5';
+const VERSION = 'selskap-v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 

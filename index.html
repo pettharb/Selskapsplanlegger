@@ -79,6 +79,11 @@ li.out .nm{text-decoration:line-through;color:var(--mute)}li.maybe .nm::after{co
 .ppl div{background:var(--panel);border-radius:10px;padding:12px 4px}
 .items{list-style:none;padding:0;margin:14px 0 0}
 .items li{display:flex;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1.5px dotted var(--line)}
+.items label{display:flex;gap:10px;align-items:baseline;flex:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.items input{width:24px;height:24px;margin:0;flex:none;align-self:center;accent-color:var(--acc);cursor:pointer}
+.items li.done .q,.items li.done .t{text-decoration:line-through;opacity:.45}
+.buyhd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--mute)}
+.buyhd button{background:none;border:0;color:var(--acc);font:600 14px var(--fb);cursor:pointer;padding:6px 0;min-height:36px}
 .items .q{font:600 22px var(--fh);min-width:3.2ch;text-align:right;font-variant-numeric:tabular-nums;color:var(--acc);white-space:nowrap}
 .items .t{flex:1}.items .t small{display:block;color:var(--mute);font-size:13px}
 .note{margin-top:14px;font-size:14px}.note h3{font-size:17px;margin-bottom:4px}
@@ -134,7 +139,7 @@ li.fam span{font:400 13px var(--fb);color:var(--mute)}
   main{display:block;padding:0;max-width:none}
   .slipwrap{position:static}
   .slip{border:0;box-shadow:none;-webkit-mask:none;mask:none;padding:0}
-  .slip h2{font-size:22pt}.ppl div{border:1px solid #bbb}
+  .buyhd,.items input{display:none}.items li.done .q,.items li.done .t{text-decoration:none;opacity:1}.slip h2{font-size:22pt}.ppl div{border:1px solid #bbb}
   .items li,.rl li,.rl h4{break-inside:avoid}
 }
 @media(prefers-reduced-motion:no-preference){.items .q{transition:color .3s}}
@@ -211,6 +216,7 @@ li.fam span{font:400 13px var(--fb);color:var(--mute)}
       <div><b id="n-c">0</b><span>barn</span></div>
       <div><b id="n-b">0</b><span>babyer</span></div>
     </div>
+    <div class="buyhd" id="buyhd"><span id="buyn"></span><button type="button" id="buyclr" hidden>Fjern avkrysning</button></div>
     <ul class="items" id="items"></ul>
     <div class="note" id="notes"></div>
     <div class="rl" id="rlist" hidden></div>
@@ -274,7 +280,10 @@ function renderSlip(){
   const d=noDate(ev.date);
   $("slip-sub").textContent=subNote(r);
   const it=slipItems(r);
-  $("items").innerHTML=it.map(([q,t,s])=>`<li><span class="q">${q}</span><span class="t">${esc(t)}<small>${esc(s)}</small></span></li>`).join("");
+  const bo=ev.bought||{},nb=it.filter(x=>bo[x[3]]).length;
+  $("items").innerHTML=it.map(([q,t,s,k])=>`<li${bo[k]?' class="done"':""}><label><input type="checkbox" data-k="${k}"${bo[k]?" checked":""} aria-label="Kjøpt: ${esc(t)}"><span class="q">${q}</span><span class="t">${esc(t)}<small>${esc(s)}</small></span></label></li>`).join("");
+  $("buyn").textContent=nb?`${nb} av ${it.length} kjøpt`:"Kryss av det du har kjøpt";
+  $("buyclr").hidden=!nb;
   let n="";
   if(r.diab.length)n+=`<h3>Diabetikere (${r.diab.length})</h3><p style="margin:0 0 10px">${esc(r.diab.map(g=>g.name).join(", "))}. Ha sukkerfri drikke og gjerne et alternativ til kake.</p>`;
   const ak=Object.keys(r.al).sort((a,b)=>a.localeCompare(b,"no"));
@@ -297,14 +306,14 @@ function subNote(r){
 }
 function slipItems(r){
   const it=[
-    [r.coffee,"skal ha kaffe",`ca. ${r.cups} kopper, ${fmt(r.cups*.15)} liter`],
-    [r.cakes,r.cakes===1?"kake":"kaker",`${fmt(r.slices)} stykker à ${S.perCake} per kake`],
-    [r.hot,"pølser",`${r.packP} pk à ${S.packP} · ${fmt(S.pBase)} per voksen, ${fmt(Math.max(0,S.pBase+S.pChildAdj))} per barn`],
-    [r.bread,"pølsebrød",`${r.packB} pk à ${S.packB}`],
-    [r.lompe,"lomper",`${r.packL} pk à ${S.packL}`],
-    [r.flReg,`${r.flReg===1?"flaske":"flasker"} brus à ${fmt(S.bottle)} l`,`Behov ${fmt(r.Ltot-r.Lfree)} liter vanlig brus`],
+    [r.coffee,"skal ha kaffe",`ca. ${r.cups} kopper, ${fmt(r.cups*.15)} liter`,"kaffe"],
+    [r.cakes,r.cakes===1?"kake":"kaker",`${fmt(r.slices)} stykker à ${S.perCake} per kake`,"kake"],
+    [r.hot,"pølser",`${r.packP} pk à ${S.packP} · ${fmt(S.pBase)} per voksen, ${fmt(Math.max(0,S.pBase+S.pChildAdj))} per barn`,"polse"],
+    [r.bread,"pølsebrød",`${r.packB} pk à ${S.packB}`,"brod"],
+    [r.lompe,"lomper",`${r.packL} pk à ${S.packL}`,"lompe"],
+    [r.flReg,`${r.flReg===1?"flaske":"flasker"} brus à ${fmt(S.bottle)} l`,`Behov ${fmt(r.Ltot-r.Lfree)} liter vanlig brus`,"brus"],
   ];
-  if(r.flFree)it.push([r.flFree,`${r.flFree===1?"flaske":"flasker"} sukkerfri brus à ${fmt(S.bottle)} l`,`Behov ${fmt(r.Lfree)} liter, til ${r.sfN} ${r.sfN===1?"person":"personer"} (diabetikere og de som vil ha sukkerfri)`]);
+  if(r.flFree)it.push([r.flFree,`${r.flFree===1?"flaske":"flasker"} sukkerfri brus à ${fmt(S.bottle)} l`,`Behov ${fmt(r.Lfree)} liter, til ${r.sfN} ${r.sfN===1?"person":"personer"} (diabetikere og de som vil ha sukkerfri)`,"sfbrus"]);
   return it;
 }
 function headLine(){
@@ -466,7 +475,7 @@ function exportData(){
   const txt=JSON.stringify({app:"selskapsplanlegger",format:1,eksportert:d.toISOString(),ev,S,sv:SV,guests},null,1);
   const file=new File([txt],name,{type:"application/json"});
   if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:name}).then(()=>setStatus(`Eksportert ${guests.length} gjester`)).catch(()=>{});return}
+    navigator.share({files:[file]}).then(()=>setStatus(`Eksportert ${guests.length} gjester`)).catch(()=>{});return}
   const url=URL.createObjectURL(file),a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),3000);setStatus(`Eksportert ${guests.length} gjester til ${name} (i Nedlastinger)`);
 }
@@ -492,7 +501,7 @@ $("imp-merge").addEventListener("click",()=>{
 });
 $("imp-replace").addEventListener("click",()=>{
   if(!pendingImp)return;const {gs,d}=pendingImp;guests=gs;
-  if(d.ev&&typeof d.ev==="object")ev={title:typeof d.ev.title==="string"?d.ev.title.slice(0,80):"Selskap",date:typeof d.ev.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d.ev.date)?d.ev.date:""};
+  if(d.ev&&typeof d.ev==="object")ev={title:typeof d.ev.title==="string"?d.ev.title.slice(0,80):"Selskap",date:typeof d.ev.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d.ev.date)?d.ev.date:"",bought:cleanBought(d.ev.bought)};
   const st=d.S&&typeof d.S==="object"?d.S:{};S={...DEF};for(const k in DEF)S[k]=k in st?numK(k,st[k]):DEF[k];migrate(d.sv);
   closeImp();fillEvent();fillSettings();render();saveLocal();setStatus(`Listen er erstattet med ${gs.length} gjester fra filen`);
 });
@@ -558,7 +567,7 @@ async function savePdf(){
   const name=pdfName();
   if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.canShare){
     try{const f=new File([doc.output("blob")],name,{type:"application/pdf"});
-      if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}
+      if(navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}
     catch(e){if(e&&e.name==="AbortError")return}
   }
   doc.save(name);setStatus(`PDF lagret: ${name}`);
@@ -576,7 +585,7 @@ function saveLocal(){if(db)return;try{localStorage.setItem(LS,JSON.stringify({gu
 function loadLocal(){
   try{const raw=localStorage.getItem(LS);if(raw){const d=JSON.parse(raw)||{};
     if(Array.isArray(d.guests))guests=d.guests.filter(g=>g&&typeof g==="object"&&g.id).map(g=>({...g,name:String(g.name||"")}));
-    if(d.ev&&typeof d.ev==="object")ev={title:typeof d.ev.title==="string"?d.ev.title:"Selskap",date:typeof d.ev.date==="string"?d.ev.date:""};
+    if(d.ev&&typeof d.ev==="object")ev={title:typeof d.ev.title==="string"?d.ev.title:"Selskap",date:typeof d.ev.date==="string"?d.ev.date:"",bought:cleanBought(d.ev.bought)};
     const st=d.S||{};S={...DEF};for(const k in DEF)S[k]=k in st?numK(k,st[k]):DEF[k];migrate(d.sv);}
     return true}catch{return false}
 }
@@ -611,7 +620,10 @@ $("ev-date").addEventListener("input",e=>{
 $("ev-date").addEventListener("change",e=>commitDate(e.target.value));
 $("ev-cal").addEventListener("click",e=>{try{e.target.showPicker()}catch{}});
 $("ev-cal").addEventListener("change",e=>{const v=e.target.value;if(!v||/^\d{4}-\d{2}-\d{2}$/.test(v))setDate(v||"")});
-$("set").addEventListener("input",e=>{const k=e.target.id.slice(2);if(k in DEF){S[k]=numK(k,e.target.value);renderSlip();queueCfg()}});
+const BUYK=["kaffe","kake","polse","brod","lompe","brus","sfbrus"];
+function cleanBought(o){const r={};if(o&&typeof o==="object")for(const k of BUYK)if(o[k]===true)r[k]=true;return r}
+$("items").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;const bo={...(ev.bought||{})};if(e.target.checked)bo[k]=true;else delete bo[k];ev.bought=bo;renderSlip();queueCfg()});
+$("buyclr").addEventListener("click",()=>{ev.bought={};renderSlip();queueCfg()});$("set").addEventListener("input",e=>{const k=e.target.id.slice(2);if(k in DEF){S[k]=numK(k,e.target.value);renderSlip();queueCfg()}});
 
 fillSettings();fillEvent();render();
 
@@ -625,7 +637,7 @@ fillSettings();fillEvent();render();
   },err=>{clearTimeout(timer);setStatus("Lagringen svarer ikke ("+(err&&err.code||"feil")+")")});
   db.doc("config/main").onSnapshot(s=>{
     if(!s.exists)return;const d=s.data()||{};
-    ev={title:typeof d.title==="string"?d.title:"Selskap",date:typeof d.date==="string"?d.date:""};
+    ev={title:typeof d.title==="string"?d.title:"Selskap",date:typeof d.date==="string"?d.date:"",bought:cleanBought(d.bought)};
     const st=d.settings||{};S={...DEF};for(const k in DEF)S[k]=k in st?numK(k,st[k]):DEF[k];migrate(d.sv);
     fillEvent();fillSettings();renderSlip();
   },()=>{});
